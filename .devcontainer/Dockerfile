@@ -12,14 +12,20 @@ RUN apt-get update && \
 ENV LANG=es_ES.UTF-8
 ENV LC_ALL=es_ES.UTF-8
 
-# Instala PHP 8.5 y extensiones comunes para Laravel, incluyendo SQLite
+# Instala la versión de PHP 8.5 o superior más reciente disponible en el PPA,
+# junto con extensiones comunes para Laravel, incluyendo SQLite
 RUN apt-get update && \
     apt-get install -y software-properties-common tzdata ca-certificates gnupg && \
     add-apt-repository ppa:ondrej/php -y && \
     apt-get update && \
+    PHP_VERSION=8.5 && \
+    echo "Instalando PHP ${PHP_VERSION}" && \
     apt-get install -y \
-        php8.5 php8.5-cli php8.5-mbstring php8.5-xml php8.5-bcmath php8.5-curl php8.5-zip \
-        php8.5-sqlite3 php8.5-pdo php8.5-pdo-mysql php8.5-gd php8.5-intl php8.5-readline \
+        php${PHP_VERSION} php${PHP_VERSION}-cli php${PHP_VERSION}-mbstring php${PHP_VERSION}-xml \
+        php${PHP_VERSION}-bcmath php${PHP_VERSION}-curl php${PHP_VERSION}-zip \
+        php${PHP_VERSION}-sqlite3 php${PHP_VERSION}-pdo php${PHP_VERSION}-pdo-mysql \
+        php${PHP_VERSION}-gd php${PHP_VERSION}-intl php${PHP_VERSION}-readline \
+        php${PHP_VERSION}-pcov \
         openssl curl git unzip composer \
         # Herramientas de red y diagnóstico
         iputils-ping \
@@ -36,8 +42,8 @@ RUN apt-get update && \
         vim \
         nano
 
-# Instalar Node.js 20 LTS
-RUN curl -fsSL https://deb.nodesource.com/setup_20.x | bash - && \
+# Instalar la última versión LTS de Node.js
+RUN curl -fsSL https://deb.nodesource.com/setup_lts.x | bash - && \
     apt-get install -y nodejs
 
 # Verificar instalación de Node.js y npm
