@@ -17,13 +17,20 @@ if (!file_exists('.env')) {
 // key
 run("php artisan key:generate");
 
-// Install Spatie Laravel-Permission
-// run("composer require spatie/laravel-permission --no-interaction");
-// run('php artisan vendor:publish --provider="Spatie\Permission\PermissionServiceProvider" --no-interaction');
+// Publish Spatie Laravel-Permission config and migrations
+run('php artisan vendor:publish --provider="Spatie\Permission\PermissionServiceProvider" --no-interaction');
 
 // Enable teams support in permission config
 $permissionConfigFile = 'config/permission.php';
+if (!file_exists($permissionConfigFile)) {
+    fwrite(STDERR, "Error: $permissionConfigFile not found.\n");
+    exit(1);
+}
 $permissionConfig = file_get_contents($permissionConfigFile);
+if ($permissionConfig === false) {
+    fwrite(STDERR, "Error: unable to read $permissionConfigFile.\n");
+    exit(1);
+}
 $permissionConfig = str_replace("'teams' => false,", "'teams' => true,", $permissionConfig);
 $permissionConfig = str_replace("'team_foreign_key' => 'team_id',", "'team_foreign_key' => 'usim_unit_id',", $permissionConfig);
 file_put_contents($permissionConfigFile, $permissionConfig);
