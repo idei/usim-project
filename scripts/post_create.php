@@ -17,26 +17,8 @@ if (!file_exists('.env')) {
 // key
 run("php artisan key:generate");
 
-// Publish Spatie Laravel-Permission config and migrations
-run('php artisan vendor:publish --provider="Spatie\Permission\PermissionServiceProvider" --no-interaction');
-
-// Enable teams support in permission config
-$permissionConfigFile = 'config/permission.php';
-if (!file_exists($permissionConfigFile)) {
-    fwrite(STDERR, "Error: $permissionConfigFile not found.\n");
-    exit(1);
-}
-$permissionConfig = file_get_contents($permissionConfigFile);
-if ($permissionConfig === false) {
-    fwrite(STDERR, "Error: unable to read $permissionConfigFile.\n");
-    exit(1);
-}
-$permissionConfig = str_replace("'teams' => false,", "'teams' => true,", $permissionConfig);
-$permissionConfig = str_replace("'team_foreign_key' => 'team_id',", "'team_foreign_key' => 'usim_unit_id',", $permissionConfig);
-file_put_contents($permissionConfigFile, $permissionConfig);
-echo "Teams support enabled in $permissionConfigFile\n";
-
 // Install USIM dependencies and publish assets
+// (usim:install publishes and configures config/permission.php and its access tables)
 run("composer require idei/usim -W");
 run("php artisan usim:install");
 
