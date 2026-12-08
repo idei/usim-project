@@ -3,7 +3,7 @@ const GITHUB_FOLDER = '.github';
 const USIM_INSTRUCTIONS_FILE = 'copilot-instructions.md';
 const USIM_FRAMEWORK_REPOSITORY_URL = 'https://raw.githubusercontent.com/idei/usim-project/refs/heads/main/.github/';
 
-function run($cmd) {
+function run(string $cmd) {
     echo "\n> $cmd\n";
     passthru($cmd, $exit);
     if ($exit !== 0) exit($exit);
@@ -22,7 +22,7 @@ function getCopilotInstructions() {
     return $markdown;
 }
 
-function saveInstructionsToFile($markdown) {
+function saveInstructionsToFile(string $markdown) {
     // Ensure .github directory exists
     if (!is_dir(GITHUB_FOLDER)) {
         mkdir(GITHUB_FOLDER, 0755, true);
@@ -45,8 +45,8 @@ if (!file_exists('.env')) {
 run("php artisan key:generate");
 
 // Install Spatie Laravel-Permission
-run("composer require spatie/laravel-permission --no-interaction");
-run('php artisan vendor:publish --provider="Spatie\Permission\PermissionServiceProvider" --no-interaction');
+// run("composer require spatie/laravel-permission --no-interaction");
+// run('php artisan vendor:publish --provider="Spatie\Permission\PermissionServiceProvider" --no-interaction');
 
 // Enable teams support in permission config
 $permissionConfigFile = 'config/permission.php';
@@ -59,7 +59,7 @@ echo "Teams support enabled in $permissionConfigFile\n";
 // Install USIM dependencies and publish assets
 run("composer require idei/usim -W");
 run("php artisan usim:install");
-    
+
 // Fetch and save Copilot instructions
 $markdown = getCopilotInstructions();
 if ($markdown !== null) {
