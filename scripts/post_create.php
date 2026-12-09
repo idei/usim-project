@@ -6,6 +6,35 @@ function run(string $cmd) {
     if ($exit !== 0) exit($exit);
 }
 
+function deleteDirectory(string $dir): bool {
+    if (!is_dir($dir)) {
+        return true;
+    }
+
+    $items = scandir($dir);
+    if ($items === false) {
+        return false;
+    }
+
+    foreach ($items as $item) {
+        if ($item === '.' || $item === '..') {
+            continue;
+        }
+
+        $path = $dir . DIRECTORY_SEPARATOR . $item;
+        if (is_dir($path) && !is_link($path)) {
+            if (!deleteDirectory($path)) {
+                return false;
+            }
+        } else {
+            @chmod($path, 0666);
+            @unlink($path);
+        }
+    }
+
+    return @rmdir($dir);
+}
+
 echo "\n=== USIM Project Bootstrap ===\n";
 
 // .env
@@ -23,9 +52,6 @@ run("composer require idei/usim -W");
 
 // last step: instructions for the user
 echo "\nProject Ready for USIM:\n";
-echo "Start the server:\n";
-echo "./start.sh [-r]\n";
-echo "Note: -r, removes existing database and start fresh.\n";
 
 // Next steps for the user to run manually
 echo "\nNext steps:\n";
@@ -44,3 +70,16 @@ echo "2. Start the server without removing the existing database:\n";
 echo "   ./start.sh\n";
 echo "3. Reset database with a working server:\n";
 echo "   ./reset.sh\n";
+
+// Remove the scripts directory (including this script) once bootstrap finishes
+$scriptsDir = __DIR__;
+if (basename($scriptsDir) === 'scripts') {
+    if (realpath(getcwd()) === realpath($scriptsDir)) {
+        chdir(dirname($scriptsDir));
+    }
+
+    if (!deleteDirectory($scriptsDir) && PHP_OS_FAMILY === 'Windows') {
+        $cmd = 'start /B "" cmd /C "ping -n 2 127.0.0.1 >nul & rmdir /S /Q "' . $scriptsDir . '""';
+        pclose(popen($cmd, 'r'));
+    }
+}
