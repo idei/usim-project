@@ -20,14 +20,14 @@ Antes de comenzar, verificar que estén instalados los siguientes componentes:
 |---|---|
 | Windows | Windows 10 o Windows 11 |
 | PowerShell | 5.1 o superior |
-| PHP | 8.4 o superior |
-| Composer | Versión compatible con el proyecto |
+| PHP | 8.5.x (estrictamente ~8.5.0) |
+| Extensiones y drivers PHP | `pdo`, `sqlite3`, `pdo_sqlite`, `mysqli`, `pdo_mysql`, `pgsql`, `pdo_pgsql`, `gd`, `zip`, `sockets` |
+| Composer | Versión compatible con el proyecto (>= 2.2.2) |
 | Laravel | 13.x |
 | Laravel Octane | 2.x |
 | RoadRunner | Versión compatible con Octane |
 | Git | Recomendado |
-| MySQL | Opcional |
-| SQLite | Alternativa para desarrollo |
+| SQLite / MySQL / PostgreSQL | Motores soportados (sus extensiones y drivers PDO son obligatorios) |
 
 ### Verificar las instalaciones
 
@@ -39,20 +39,28 @@ composer --version
 git --version
 ```
 
-Verificar también que PHP tenga habilitadas las extensiones requeridas por Laravel y por el motor de base de datos utilizado.
-
-Para MySQL:
+Verificar también que PHP tenga habilitadas todas las extensiones y drivers PDO requeridos (validados automáticamente al ejecutar `composer create-project idei/usim-project ProjectName` antes de instalar dependencias):
 
 ```powershell
-php -m | Select-String PDO
-php -m | Select-String pdo_mysql
+php -m | Select-String -Pattern "^(PDO|sqlite3|pdo_sqlite|mysqli|pdo_mysql|pgsql|pdo_pgsql|gd|zip|sockets)$"
+php -r "print_r(PDO::getAvailableDrivers());"
 ```
 
-Para SQLite:
+En el archivo `php.ini` activo (`php --ini`), verificar que estén descomentadas las líneas:
 
-```powershell
-php -m | Select-String pdo_sqlite
+```ini
+extension=gd
+extension=mysqli
+extension=pdo_mysql
+extension=pdo_pgsql
+extension=pdo_sqlite
+extension=pgsql
+extension=sockets
+extension=sqlite3
+extension=zip
 ```
+
+Además, comprobar que los archivos `php_<ext>.dll` correspondientes existan en `extension_dir` y que, para PostgreSQL (`pgsql` / `pdo_pgsql`), la carpeta raíz de PHP (donde se encuentra `libpq.dll`) esté incluida en la variable de entorno `PATH`.
 
 ## 3. Instalación del proyecto
 

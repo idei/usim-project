@@ -22,12 +22,13 @@ Antes de ejecutar `composer create-project`, verifica que tu entorno cumpla con 
 
 ### PHP
 
-- **Versión:** PHP **>= 8.4.1** (`"php": "^8.4"`, recomendado PHP 8.4 o 8.5).
-- **Extensiones requeridas:**
-  - **Críticas para la plantilla, USIM y RoadRunner/Octane:** `sockets`, `zip`, `gd`, `openssl`, `curl`, `pdo`, `pdo_sqlite`, `sqlite3` *(y `pdo_mysql` si utilizas MySQL/MariaDB en lugar de SQLite)*.
-  - **Requeridas por Laravel y sus dependencias:** `bcmath`, `ctype`, `dom`, `fileinfo`, `filter`, `hash`, `iconv`, `intl`, `json`, `libxml`, `mbstring`, `pcre`, `phar`, `session`, `simplexml`, `tokenizer`, `xml`, `xmlwriter`.
+- **Versión:** PHP **8.5.x** (`~8.5.0`, validado automáticamente al ejecutar `composer create-project`).
+- **Extensiones y drivers validados antes de instalar dependencias (`scripts/check_requirements.php`):**
+  - **Bases de datos (extensiones nativas + drivers PDO):** `pdo`, `sqlite3`, `pdo_sqlite`, `mysqli`, `pdo_mysql`, `pgsql`, `pdo_pgsql`.
+  - **Críticas para la plantilla, USIM y RoadRunner/Octane:** `gd`, `zip`, `sockets`.
+- **Otras extensiones requeridas por Laravel y sus dependencias:** `bcmath`, `ctype`, `curl`, `dom`, `fileinfo`, `filter`, `hash`, `iconv`, `intl`, `json`, `libxml`, `mbstring`, `openssl`, `pcre`, `phar`, `session`, `simplexml`, `tokenizer`, `xml`, `xmlwriter`.
 
-> **Nota (Windows / Laragon):** Verifica en tu `php.ini` que estén descomentadas y habilitadas **`extension=zip`**, **`extension=gd`** y **`extension=sockets`** (suelen venir comentadas con `;` por defecto). En particular, `sockets` es obligatoria para `roadrunner/worker` (`spiral/roadrunner-http`), `zip` para que Composer extraiga los paquetes y `gd` para el procesamiento de imágenes; si falta alguna, la instalación o ejecución fallará.
+> **Nota (Windows / Laragon):** Verifica en tu `php.ini` que estén descomentadas y habilitadas **`extension=sqlite3`**, **`extension=pdo_sqlite`**, **`extension=mysqli`**, **`extension=pdo_mysql`**, **`extension=pgsql`**, **`extension=pdo_pgsql`**, **`extension=gd`**, **`extension=zip`** y **`extension=sockets`**, y que los archivos `php_<ext>.dll` correspondientes existan en `extension_dir` (para PostgreSQL en Windows, asegúrate además de que la carpeta raíz de PHP con `libpq.dll` esté en el `PATH`). En Linux (Debian/Ubuntu), instala los paquetes de drivers (`php8.5-sqlite3`, `php8.5-mysql`, `php8.5-pgsql`, `php8.5-gd`, `php8.5-zip`).
 
 Configuración recomendada en `php.ini` (CLI):
 
@@ -41,8 +42,12 @@ extension=fileinfo
 extension=gd
 extension=intl
 extension=mbstring
+extension=mysqli
 extension=openssl
+extension=pdo_mysql
+extension=pdo_pgsql
 extension=pdo_sqlite
+extension=pgsql
 extension=sockets
 extension=sqlite3
 extension=zip
@@ -59,7 +64,7 @@ extension=zip
 ```bash
 php -v
 composer --version
-php -m | grep -iE "sockets|zip|gd|openssl|pdo_sqlite|mbstring|fileinfo|curl"
+php -m | grep -iE "sockets|zip|gd|openssl|sqlite3|pdo_sqlite|mysqli|pdo_mysql|pgsql|pdo_pgsql|mbstring|fileinfo|curl"
 ```
 
 Una vez creado el proyecto, también puedes validar todos los requisitos de plataforma con:
@@ -78,3 +83,8 @@ Crear un nuevo proyecto:
 composer create-project idei/usim-project mi_app
 cd mi_app
 ```
+
+> **Validación previa automática:** Al ejecutar `composer create-project`, el hook `post-root-package-install` corre `scripts/check_requirements.php` **antes** de descargar las dependencias (`vendor/`). Si el entorno no cumple con PHP `8.5.x`, las extensiones requeridas o los drivers PDO (`sqlite`, `mysql`, `pgsql`), la instalación se detiene inmediatamente indicando qué falta y cómo corregirlo. Si todo pasa, la carpeta `scripts/` se elimina automáticamente al finalizar `post_create.php`.
+
+Para configuración específica en Windows (PowerShell, `php.ini`, RoadRunner y `usim.ps1`), consulta [README-Windows.md](README-Windows.md).
+Para el historial de cambios, consulta [CHANGELOG.md](CHANGELOG.md).
