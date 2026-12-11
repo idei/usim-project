@@ -586,6 +586,7 @@ function Start-QueueWorker {
         -WorkingDirectory $ProjectDir `
         -RedirectStandardOutput $stdout `
         -RedirectStandardError $stderr `
+        -NoNewWindow `
         -PassThru
 
     Start-Sleep -Seconds 1

@@ -4,6 +4,11 @@ Todos los cambios relevantes de este proyecto se documentan en este archivo.
 
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.8.4] - 2026-12-11
+
+### Corregido
+- Ventana de consola vacía de `php.exe` al iniciar el queue worker en [`usim.ps1`](usim.ps1): agregado `-NoNewWindow` al `Start-Process` de `Start-QueueWorker` para ejecutar `php artisan queue:work` en segundo plano sin abrir una ventana adicional (manteniendo la redirección de logs a `storage/logs/queue-worker*.log` y permitiendo que reciba `Ctrl+C` al detener el entorno).
+
 ## [0.8.3] - 2026-12-11
 
 ### Corregido
@@ -62,6 +67,7 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 - Configuración de RoadRunner y Laravel Octane (`.rr.yaml`, `octane-config.md`).
 - Scripts de desarrollo multiplataforma (`usim.sh` y `usim.ps1`) y guía específica para Windows (`README-Windows.md`).
 
+[0.8.4]: https://github.com/idei/usim-project/compare/v0.8.3...v0.8.4
 [0.8.3]: https://github.com/idei/usim-project/compare/v0.8.2...v0.8.3
 [0.8.2]: https://github.com/idei/usim-project/compare/v0.8.1...v0.8.2
 [0.8.1]: https://github.com/idei/usim-project/compare/v0.8.0...v0.8.1
