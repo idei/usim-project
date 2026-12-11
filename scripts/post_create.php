@@ -54,9 +54,9 @@ run("composer require idei/usim -W");
 echo "\nProject Ready for USIM:\n";
 
 // Next steps for the user to run manually
-echo "\nNext steps:\n";
+echo "\nNext steps\n-----------\n";
 echo "1. Install USIM:\n";
-echo "   php artisan usim:install\n";
+echo "   php artisan usim:install\n\n";
 echo "2. Start the server:\n";
 echo "   php artisan serve\n";
 
@@ -65,11 +65,9 @@ echo "\n";
 // Other options for starting the server
 echo "\nOther options for starting the server:\n";
 echo "1. Start the server with a fresh database:\n";
-echo "   ./start.sh -r\n";
+echo "   ./usim.sh -r\n";
 echo "2. Start the server without removing the existing database:\n";
-echo "   ./start.sh\n";
-echo "3. Reset database with a working server:\n";
-echo "   ./reset.sh\n";
+echo "   ./usim.sh\n";
 
 // Remove the scripts directory (including this script) once bootstrap finishes
 $scriptsDir = __DIR__;
