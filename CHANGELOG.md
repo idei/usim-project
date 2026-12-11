@@ -4,6 +4,19 @@ Todos los cambios relevantes de este proyecto se documentan en este archivo.
 
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.8.3] - 2026-12-11
+
+### Corregido
+- Error `Undefined constant "Laravel\Octane\Commands\Concerns\SIGINT"` al iniciar el entorno de desarrollo con [`usim.ps1`](usim.ps1) en Windows nativo (PHP en Windows no incluye las extensiones Unix `pcntl` ni `posix`, requeridas por `php artisan octane:start`):
+  - Se agregó `Start-RoadRunnerServer` para ejecutar directamente `rr.exe serve` apuntando al worker oficial de Laravel Octane (`vendor/bin/roadrunner-worker`) con las variables de entorno `APP_ENV`, `APP_BASE_PATH` y `LARAVEL_OCTANE=1`, resolviendo además un puerto RPC libre a partir de `Port - 1999`.
+  - Se corrigió `Get-EnvValue` en [`usim.ps1`](usim.ps1) para pasar el código PHP por `stdin` en lugar de `php -r '...'`, evitando el recorte de comillas dobles de Windows PowerShell 5.1 (`PHP Parse error`).
+  - Se ajustó `Find-RoadRunnerBinary` para buscar exclusivamente `rr.exe` en Windows, evitando falsos positivos con un binario `rr` de Linux.
+  - Se actualizó `Ensure-RoadRunnerBinary` para invocar `vendor/bin/rr get-binary` con `-d memory_limit=-1` (evitando agotamiento de memoria con el límite por defecto de `128M`) y `--no-config`, creando un `.rr.yaml` vacío cuando no existe.
+- Agregado `rr.exe` a [`.gitignore`](.gitignore) junto a `rr` y `.rr.yaml`.
+
+### Documentación
+- Actualizado [`README-Windows.md`](README-Windows.md) explicando la limitación de `php artisan octane:start` en Windows nativo (`pcntl`/`posix`), el arranque directo de `rr.exe` con el worker de Laravel Octane en `usim.ps1`, las diferencias entre Windows y Linux, y el comando manual de depuración para Windows.
+
 ## [0.8.2] - 2026-12-11
 
 ### Corregido
@@ -49,6 +62,7 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 - Configuración de RoadRunner y Laravel Octane (`.rr.yaml`, `octane-config.md`).
 - Scripts de desarrollo multiplataforma (`usim.sh` y `usim.ps1`) y guía específica para Windows (`README-Windows.md`).
 
+[0.8.3]: https://github.com/idei/usim-project/compare/v0.8.2...v0.8.3
 [0.8.2]: https://github.com/idei/usim-project/compare/v0.8.1...v0.8.2
 [0.8.1]: https://github.com/idei/usim-project/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/idei/usim-project/compare/v0.7.0...v0.8.0

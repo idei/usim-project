@@ -180,11 +180,7 @@ php artisan octane:install --server=roadrunner
 
 Revisar el archivo `config/octane.php` y comprobar que la configuración corresponda a la versión instalada.
 
-El servidor debe poder iniciarse mediante:
-
-```powershell
-php artisan octane:start --server=roadrunner
-```
+> **Nota sobre Windows nativo:** el comando `php artisan octane:start` de Laravel Octane depende de las extensiones Unix `pcntl` (constantes `SIGINT`, `SIGTERM`, `SIGHUP`) y `posix` (`posix_kill`), que no existen en PHP para Windows nativo. Por ese motivo, `usim.ps1` inicia directamente el binario `rr.exe` de RoadRunner apuntando al worker oficial de Laravel Octane (`vendor/bin/roadrunner-worker`) con las variables de entorno `APP_ENV`, `APP_BASE_PATH` y `LARAVEL_OCTANE=1`, lo que permite ejecutar Octane + RoadRunner de forma nativa sin WSL. Si se necesitan los comandos CLI `php artisan octane:*`, debe utilizarse WSL2.
 
 La configuración de Octane y RoadRunner debe mantenerse compatible con la versión de Laravel utilizada por el proyecto.
 
@@ -222,13 +218,14 @@ El script realiza las siguientes operaciones:
 
 1. Verifica los archivos y dependencias necesarios.
 2. Comprueba que Laravel pueda inicializarse.
-3. Busca un puerto disponible a partir del 8000.
-4. Actualiza `APP_URL` en `.env`.
-5. Limpia las cachés de Laravel.
-6. Ejecuta el descubrimiento de pantallas y componentes de USIM.
-7. Inicia el worker de Laravel Queue.
-8. Inicia Laravel Octane utilizando RoadRunner.
-9. Abre el navegador con la dirección correspondiente.
+3. Verifica la presencia de `rr.exe` y ofrece descargarlo si no existe.
+4. Busca un puerto disponible a partir del 8000 (y un puerto RPC libre a partir del 6001).
+5. Actualiza `APP_URL` en `.env`.
+6. Limpia las cachés de Laravel.
+7. Ejecuta el descubrimiento de pantallas y componentes de USIM.
+8. Inicia el worker de Laravel Queue.
+9. Inicia RoadRunner (`rr.exe`) directamente con el worker de Laravel Octane (`vendor/bin/roadrunner-worker`).
+10. Espera a que el puerto esté escuchando y abre el navegador con la dirección correspondiente.
 
 La aplicación estará disponible, por ejemplo, en:
 
@@ -337,7 +334,8 @@ Los scripts `usim.sh` y `usim.ps1` comparten la misma finalidad, pero utilizan m
 | Gestión de procesos | kill / wait | Start-Process / Stop-Process |
 | Variables de entorno | Variables de shell | Variables de entorno PowerShell |
 | Ejecución de PHP | php | php.exe |
-| Servidor HTTP | RoadRunner | RoadRunner |
+| Servidor HTTP | RoadRunner (`rr`) | RoadRunner (`rr.exe`) |
+| Arranque de Octane | `php artisan octane:start` (`pcntl`/`posix`) | `rr.exe serve` + `vendor/bin/roadrunner-worker` (sin `pcntl`/`posix`) |
 
 La aplicación Laravel, sus controladores, servicios, componentes y lógica de negocio no deberían necesitar modificaciones por utilizar uno u otro sistema operativo.
 
@@ -391,17 +389,26 @@ Comprobar:
 - Que el usuario tenga permisos suficientes.
 - Que PHP tenga habilitada la extensión `pdo_mysql`.
 
-### Error al iniciar Octane
+### Error al iniciar Octane / RoadRunner
 
-Ejecutar manualmente:
+Si se ejecuta `php artisan octane:start` manualmente en Windows nativo, fallará con:
 
-```powershell
-php artisan octane:start --server=roadrunner --host=127.0.0.1 --port=8000
+```text
+Undefined constant "Laravel\Octane\Commands\Concerns\SIGINT"
 ```
 
-Esto permite observar directamente los mensajes de error de Octane y RoadRunner.
+Esto se debe a que PHP en Windows nativo no dispone de las extensiones `pcntl` ni `posix`. Para iniciar el servidor en Windows nativo debe utilizarse `.\usim.ps1`, que ejecuta `rr.exe` directamente con el worker de Laravel Octane (`vendor/bin/roadrunner-worker`).
 
-Verificar también la configuración de `config/octane.php` y la disponibilidad del binario de RoadRunner.
+Para depurar RoadRunner manualmente en Windows:
+
+```powershell
+$env:APP_ENV = "local"
+$env:APP_BASE_PATH = (Get-Location).Path
+$env:LARAVEL_OCTANE = "1"
+.\rr.exe -c .rr.yaml -o version=3 -o http.address=127.0.0.1:8000 -o "server.command=php,vendor/bin/roadrunner-worker" -o server.relay=pipes -o logs.mode=development -o logs.level=debug -o logs.output=stdout serve
+```
+
+Verificar también la disponibilidad del binario `rr.exe` y de `vendor/bin/roadrunner-worker`.
 
 ## 13. Recomendaciones para el desarrollo
 
