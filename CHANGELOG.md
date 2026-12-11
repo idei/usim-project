@@ -4,6 +4,13 @@ Todos los cambios relevantes de este proyecto se documentan en este archivo.
 
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.8.2] - 2026-12-11
+
+### Corregido
+- Apertura prematura del navegador en [`usim.sh`](usim.sh) y [`usim.ps1`](usim.ps1) cuando el binario de RoadRunner (`rr` / `rr.exe`) aún no estaba instalado o el servidor todavía no escuchaba en el puerto asignado:
+  - Ahora se verifica y ofrece descargar el binario de RoadRunner (`php ./vendor/bin/rr get-binary -n --ansi`, preservando `.rr.yaml` si ya existe) **antes** de reservar puerto, iniciar el queue worker o arrancar Octane.
+  - La apertura automática del navegador se difiere en segundo plano hasta confirmar que `127.0.0.1:<puerto>` está efectivamente escuchando, y se cancela automáticamente en `cleanup` / `finally` si el inicio falla o se interrumpe con `Ctrl+C`.
+
 ## [0.8.1] - 2026-12-11
 
 ### Agregado
@@ -42,6 +49,7 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 - Configuración de RoadRunner y Laravel Octane (`.rr.yaml`, `octane-config.md`).
 - Scripts de desarrollo multiplataforma (`usim.sh` y `usim.ps1`) y guía específica para Windows (`README-Windows.md`).
 
+[0.8.2]: https://github.com/idei/usim-project/compare/v0.8.1...v0.8.2
 [0.8.1]: https://github.com/idei/usim-project/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/idei/usim-project/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/idei/usim-project/compare/v0.6.6...v0.7.0
