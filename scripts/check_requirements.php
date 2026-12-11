@@ -10,6 +10,8 @@ declare(strict_types=1);
  * PHP 7.4+ so older PHP interpreters still display a clear error message.
  */
 
+$cleanupOnFail = isset($argv) && is_array($argv) && in_array('--cleanup-on-fail', $argv, true);
+
 $useColor = false;
 if (getenv('NO_COLOR') === false) {
     if (PHP_OS_FAMILY === 'Windows') {
@@ -89,6 +91,18 @@ $collectIniFiles = function (): array {
 };
 
 /**
+ * Detect whether Linux conf.d-style modular ini files are active.
+ */
+$usesConfD = function (): bool {
+    if (PHP_OS_FAMILY !== 'Linux') {
+        return false;
+    }
+
+    $scanned = php_ini_scanned_files();
+    return is_string($scanned) && strpos($scanned, 'conf.d') !== false;
+};
+
+/**
  * Inspect active .ini files to see if an extension is enabled, commented, or absent.
  *
  * @param array<int, string> $iniFiles
@@ -144,11 +158,116 @@ $driverBinaryExists = function (string $ext, string $extDir): ?bool {
     return false;
 };
 
+/**
+ * Recursively delete a directory without following symlinks.
+ */
+$deleteDirectory = null;
+$deleteDirectory = function (string $dir) use (&$deleteDirectory): bool {
+    if (!is_dir($dir)) {
+        return true;
+    }
+
+    $items = @scandir($dir);
+    if ($items === false) {
+        return false;
+    }
+
+    foreach ($items as $item) {
+        if ($item === '.' || $item === '..') {
+            continue;
+        }
+
+        $path = $dir . DIRECTORY_SEPARATOR . $item;
+        if (is_dir($path) && !is_link($path)) {
+            if (!$deleteDirectory($path)) {
+                return false;
+            }
+        } else {
+            @chmod($path, 0666);
+            if (!@unlink($path) && file_exists($path)) {
+                return false;
+            }
+        }
+    }
+
+    return @rmdir($dir);
+};
+
+/**
+ * Safely determine whether the current directory is a freshly created
+ * `idei/usim-project` directory from `composer create-project` that can be
+ * removed on failure without risking any pre-existing or git-tracked directory.
+ */
+$canSafelyRemoveCreatedDir = function (?string $projectRoot): bool {
+    if ($projectRoot === null || $projectRoot === '' || !is_dir($projectRoot)) {
+        return false;
+    }
+
+    // Must be invoked by Composer during `post-root-package-install`
+    if (getenv('COMPOSER_BINARY') === false) {
+        return false;
+    }
+
+    $cwd = realpath((string) getcwd());
+    if ($cwd === false || $cwd !== $projectRoot) {
+        return false;
+    }
+
+    // Never touch filesystem roots or user home directories
+    if (dirname($projectRoot) === $projectRoot) {
+        return false;
+    }
+
+    foreach (['HOME', 'USERPROFILE'] as $envKey) {
+        $home = getenv($envKey);
+        if (is_string($home) && $home !== '') {
+            $realHome = realpath($home);
+            if ($realHome !== false && $realHome === $projectRoot) {
+                return false;
+            }
+        }
+    }
+
+    // Never touch a git repository or an already-installed / configured project
+    $forbiddenPaths = ['.git', 'vendor', '.env', 'node_modules'];
+    foreach ($forbiddenPaths as $forbidden) {
+        if (file_exists($projectRoot . DIRECTORY_SEPARATOR . $forbidden)) {
+            return false;
+        }
+    }
+
+    // Must contain USIM template markers
+    if (!is_file($projectRoot . DIRECTORY_SEPARATOR . '.usim-base')) {
+        return false;
+    }
+    if (!is_file($projectRoot . DIRECTORY_SEPARATOR . 'scripts' . DIRECTORY_SEPARATOR . 'post_create.php')) {
+        return false;
+    }
+
+    $composerFile = $projectRoot . DIRECTORY_SEPARATOR . 'composer.json';
+    if (!is_file($composerFile)) {
+        return false;
+    }
+
+    $composerRaw = @file_get_contents($composerFile);
+    if ($composerRaw === false) {
+        return false;
+    }
+
+    $composerData = json_decode($composerRaw, true);
+    if (!is_array($composerData) || ($composerData['name'] ?? null) !== 'idei/usim-project') {
+        return false;
+    }
+
+    return true;
+};
+
 echo "\n" . $bold($cyan('=== USIM Project: Validación de requisitos previos ===')) . "\n\n";
 
-$loadedIni = php_ini_loaded_file();
-$iniFiles  = $collectIniFiles();
-$extDir    = $resolveExtensionDir();
+$loadedIni  = php_ini_loaded_file();
+$iniFiles   = $collectIniFiles();
+$extDir     = $resolveExtensionDir();
+$hasConfD   = $usesConfD();
 
 echo "PHP binario   : " . PHP_BINARY . "\n";
 echo "php.ini activo: " . (is_string($loadedIni) && $loadedIni !== '' ? $loadedIni : $yellow('(ninguno cargado)')) . "\n";
@@ -204,6 +323,10 @@ foreach ($requiredExtensions as $ext => $meta) {
     if ($iniState['status'] === 'enabled') {
         $reason = 'habilitada en ' . basename((string) $iniState['file'])
             . ', pero PHP no pudo cargarla (falta el driver binario o una librería del sistema)';
+    } elseif ($hasConfD && $driverFile === false) {
+        $reason = 'driver no instalado en extension_dir (instalar paquete del sistema; gestionado vía conf.d)';
+    } elseif ($hasConfD && $driverFile === true) {
+        $reason = "driver encontrado en extension_dir, pero deshabilitado (habilitar con: sudo phpenmod {$ext})";
     } elseif ($iniState['status'] === 'commented') {
         $reason = 'comentada en ' . basename((string) $iniState['file']) . " (descomentar extension={$ext})";
         if ($driverFile === false) {
@@ -231,7 +354,6 @@ $requiredPdoDrivers = [
 ];
 
 $availablePdoDrivers = class_exists('PDO') ? PDO::getAvailableDrivers() : [];
-$missingPdoDrivers   = [];
 
 echo $bold('3. Drivers PDO disponibles') . "\n";
 foreach ($requiredPdoDrivers as $driver => $extName) {
@@ -240,7 +362,6 @@ foreach ($requiredPdoDrivers as $driver => $extName) {
         echo "   {$okTag} {$padded} (driver PDO activo)\n";
     } else {
         $hasErrors = true;
-        $missingPdoDrivers[] = $driver;
         echo "   {$failTag} {$padded} (driver PDO ausente — requiere extensión {$extName} y su driver nativo)\n";
     }
 }
@@ -260,7 +381,7 @@ echo "La instalación se detuvo antes de descargar las dependencias de Composer.
 echo $bold('Cómo solucionarlo:') . "\n";
 
 if (!$phpVersionOk) {
-    echo " - Instalá o activá PHP 8.5.x en tu PATH y verificá con: php -v\n";
+    echo " - Instala o activa PHP 8.5.x en tu PATH y verifica con: php -v\n";
 }
 
 if (!empty($missingExtensions)) {
@@ -270,35 +391,69 @@ if (!empty($missingExtensions)) {
             $aptPackages[$meta['apt']] = true;
         }
         $pkgList = implode(' ', array_keys($aptPackages));
-        echo " - En Debian/Ubuntu, instalá los drivers y extensiones faltantes:\n";
+        echo " - En Debian/Ubuntu, instala los drivers y extensiones faltantes:\n";
         echo "     sudo apt update && sudo apt install -y {$pkgList}\n";
-        echo " - Luego verificá que estén habilitadas en "
-            . (is_string($loadedIni) && $loadedIni !== '' ? $loadedIni : 'php.ini')
-            . " o mediante phpenmod.\n";
+        if ($hasConfD) {
+            echo " - {$warnTag} En Debian/Ubuntu los módulos se habilitan automáticamente mediante conf.d/\n";
+            echo "   (o con `sudo phpenmod <ext>`). No descomentes líneas `extension=` en php.ini para evitar\n";
+            echo "   conflictos de orden de carga con PDO.\n";
+        } else {
+            echo " - Luego verifica que estén habilitadas en "
+                . (is_string($loadedIni) && $loadedIni !== '' ? $loadedIni : 'php.ini')
+                . ".\n";
+        }
     } elseif (PHP_OS_FAMILY === 'Windows') {
-        $iniPath = (is_string($loadedIni) && $loadedIni !== '') ? $loadedIni : 'tu php.ini (revisá php --ini)';
-        echo " - Editá {$iniPath} y descomentá/agregá:\n";
+        $iniPath = (is_string($loadedIni) && $loadedIni !== '') ? $loadedIni : 'tu php.ini (revisa php --ini)';
+        echo " - Edita {$iniPath} y descomenta/agrega:\n";
         foreach ($missingExtensions as $ext => $meta) {
             if ($ext === 'pdo') {
                 continue;
             }
             echo "     extension={$meta['ini']}\n";
         }
-        echo " - Verificá que existan los archivos php_<ext>.dll correspondientes dentro de:\n";
+        echo " - Verifica que existan los archivos php_<ext>.dll correspondientes dentro de:\n";
         echo "     " . ($extDir !== '' ? $extDir : '<carpeta_php>\\ext') . "\n";
         if (isset($missingExtensions['pgsql']) || isset($missingExtensions['pdo_pgsql'])) {
-            echo " - {$warnTag} Para PostgreSQL en Windows, asegurate además de que la carpeta raíz de PHP\n";
+            echo " - {$warnTag} Para PostgreSQL en Windows, asegúrate además de que la carpeta raíz de PHP\n";
             echo "   (donde está libpq.dll) esté en la variable de entorno PATH.\n";
         }
     } else {
-        echo " - Instalá PHP 8.5 con las extensiones faltantes (" . implode(', ', array_keys($missingExtensions)) . ")\n";
-        echo "   y habilitalas en " . (is_string($loadedIni) && $loadedIni !== '' ? $loadedIni : 'php.ini') . ".\n";
+        echo " - Instala PHP 8.5 con las extensiones faltantes (" . implode(', ', array_keys($missingExtensions)) . ")\n";
+        echo "   y habilítalas en " . (is_string($loadedIni) && $loadedIni !== '' ? $loadedIni : 'php.ini') . ".\n";
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Limpieza segura del directorio recién creado (solo si corresponde)
+// ---------------------------------------------------------------------------
+$dirCleaned = false;
+$projectRoot = realpath(dirname(__DIR__));
+$projectName = is_string($projectRoot) ? basename($projectRoot) : '<NombreProyecto>';
+
+if ($cleanupOnFail && $canSafelyRemoveCreatedDir(is_string($projectRoot) ? $projectRoot : null)) {
+    $parentDir = dirname((string) $projectRoot);
+    @chdir($parentDir);
+
+    if ($deleteDirectory((string) $projectRoot)) {
+        $dirCleaned = true;
+        echo "\n" . $yellow("Limpieza automática: se eliminó el directorio recién creado '{$projectName}'.") . "\n";
+    } elseif (PHP_OS_FAMILY === 'Windows') {
+        // On Windows Composer's parent process may still hold a handle on the directory until it exits.
+        $escapedRoot = str_replace('"', '""', (string) $projectRoot);
+        $cmd = 'start /B "" cmd /C "ping -n 3 127.0.0.1 >nul & rmdir /S /Q "' . $escapedRoot . '""';
+        @pclose(@popen($cmd, 'r'));
+        $dirCleaned = true;
+        echo "\n" . $yellow("Limpieza automática: se programó la eliminación del directorio recién creado '{$projectName}'.") . "\n";
     }
 }
 
 echo "\nUna vez corregido el entorno:\n";
-echo " 1. Comprobá la configuración con: php -v && php -m\n";
-echo " 2. Eliminá la carpeta incompleta del proyecto creada recién.\n";
-echo " 3. Volvé a ejecutar: composer create-project idei/usim-project <NombreProyecto>\n\n";
+echo " 1. Comprueba la configuración con: php -v && php -m\n";
+if (!$dirCleaned) {
+    echo " 2. Si corresponde, elimina la carpeta incompleta del proyecto.\n";
+    echo " 3. Vuelve a ejecutar: composer create-project idei/usim-project {$projectName}\n\n";
+} else {
+    echo " 2. Vuelve a ejecutar: composer create-project idei/usim-project {$projectName}\n\n";
+}
 
 exit(1);

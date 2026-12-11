@@ -4,6 +4,21 @@ Todos los cambios relevantes de este proyecto se documentan en este archivo.
 
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.8.1] - 2026-12-11
+
+### Agregado
+- Limpieza automática y segura del directorio recién creado (`--cleanup-on-fail`) en [`scripts/check_requirements.php`](scripts/check_requirements.php) cuando falla la validación previa durante `composer create-project`:
+  - Verifica múltiples salvaguardas antes de eliminar (invocación vía Composer con `--cleanup-on-fail`, coincidencia de `getcwd()`, ausencia de `.git`, `vendor/`, `.env` y `node_modules`, y presencia de marcadores `.usim-base`, `scripts/post_create.php` y `"name": "idei/usim-project"` en `composer.json`), garantizando que nunca se eliminen directorios preexistentes ni repositorios Git.
+  - Incluye respaldo asíncrono para Windows (`rmdir /S /Q`) en caso de que el proceso padre de Composer mantenga un handle abierto hasta finalizar.
+- Paso explícito `cd <NombreProyecto>` agregado al inicio de `Next steps` en [`scripts/post_create.php`](scripts/post_create.php) con el nombre real del directorio recién creado.
+
+### Corregido
+- Diagnóstico y recomendaciones de [`scripts/check_requirements.php`](scripts/check_requirements.php) en Linux con `conf.d/` (Debian/Ubuntu): ahora detecta si PHP usa archivos modulares en `conf.d/` y recomienda instalar el paquete con `apt` / habilitar con `phpenmod`, advirtiendo **no** descomentar líneas `extension=` en `php.ini` para evitar conflictos de orden de carga con `10-pdo.ini` (`undefined symbol: pdo_dbh_ce`) y módulos duplicados.
+
+### Documentación
+- Actualizado [`README.md`](README.md) con la nota específica de `conf.d/` para Linux (Debian/Ubuntu), la aclaración en el bloque `php.ini` recomendado y el comportamiento de limpieza automática en caso de fallo.
+- Actualizado [`README-Windows.md`](README-Windows.md) mencionando la limpieza automática del directorio recién creado ante fallos de validación en `composer create-project`.
+
 ## [0.8.0] - 2026-12-11
 
 ### Agregado
@@ -27,5 +42,6 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 - Configuración de RoadRunner y Laravel Octane (`.rr.yaml`, `octane-config.md`).
 - Scripts de desarrollo multiplataforma (`usim.sh` y `usim.ps1`) y guía específica para Windows (`README-Windows.md`).
 
+[0.8.1]: https://github.com/idei/usim-project/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/idei/usim-project/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/idei/usim-project/compare/v0.6.6...v0.7.0

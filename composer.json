@@ -60,7 +60,7 @@
             "@php artisan vendor:publish --tag=laravel-assets --ansi --force"
         ],
         "post-root-package-install": [
-            "@php scripts/check_requirements.php",
+            "@php scripts/check_requirements.php --cleanup-on-fail",
             "@php -r \"file_exists('.env') || copy('.env.example', '.env');\""
         ],
         "post-create-project-cmd": [

@@ -39,7 +39,7 @@ composer --version
 git --version
 ```
 
-Verificar también que PHP tenga habilitadas todas las extensiones y drivers PDO requeridos (validados automáticamente al ejecutar `composer create-project idei/usim-project ProjectName` antes de instalar dependencias):
+Verificar también que PHP tenga habilitadas todas las extensiones y drivers PDO requeridos (validados automáticamente al ejecutar `composer create-project idei/usim-project ProjectName` antes de instalar dependencias; si falta algún requisito, el instalador se detiene y elimina automáticamente el directorio recién creado):
 
 ```powershell
 php -m | Select-String -Pattern "^(PDO|sqlite3|pdo_sqlite|mysqli|pdo_mysql|pgsql|pdo_pgsql|gd|zip|sockets)$"

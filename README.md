@@ -28,9 +28,11 @@ Antes de ejecutar `composer create-project`, verifica que tu entorno cumpla con 
   - **Críticas para la plantilla, USIM y RoadRunner/Octane:** `gd`, `zip`, `sockets`.
 - **Otras extensiones requeridas por Laravel y sus dependencias:** `bcmath`, `ctype`, `curl`, `dom`, `fileinfo`, `filter`, `hash`, `iconv`, `intl`, `json`, `libxml`, `mbstring`, `openssl`, `pcre`, `phar`, `session`, `simplexml`, `tokenizer`, `xml`, `xmlwriter`.
 
-> **Nota (Windows / Laragon):** Verifica en tu `php.ini` que estén descomentadas y habilitadas **`extension=sqlite3`**, **`extension=pdo_sqlite`**, **`extension=mysqli`**, **`extension=pdo_mysql`**, **`extension=pgsql`**, **`extension=pdo_pgsql`**, **`extension=gd`**, **`extension=zip`** y **`extension=sockets`**, y que los archivos `php_<ext>.dll` correspondientes existan en `extension_dir` (para PostgreSQL en Windows, asegúrate además de que la carpeta raíz de PHP con `libpq.dll` esté en el `PATH`). En Linux (Debian/Ubuntu), instala los paquetes de drivers (`php8.5-sqlite3`, `php8.5-mysql`, `php8.5-pgsql`, `php8.5-gd`, `php8.5-zip`).
+> **Nota (Windows / Laragon):** Verifica en tu `php.ini` que estén descomentadas y habilitadas **`extension=sqlite3`**, **`extension=pdo_sqlite`**, **`extension=mysqli`**, **`extension=pdo_mysql`**, **`extension=pgsql`**, **`extension=pdo_pgsql`**, **`extension=gd`**, **`extension=zip`** y **`extension=sockets`**, y que los archivos `php_<ext>.dll` correspondientes existan en `extension_dir` (para PostgreSQL en Windows, asegúrate además de que la carpeta raíz de PHP con `libpq.dll` esté en el `PATH`).
+>
+> **Nota (Linux / Debian / Ubuntu):** Instala los paquetes de drivers (`php8.5-sqlite3`, `php8.5-mysql`, `php8.5-pgsql`, `php8.5-gd`, `php8.5-zip`). Los módulos se habilitan automáticamente mediante `conf.d/` (o con `sudo phpenmod <ext>`); **no** descomentes líneas `extension=` en `/etc/php/8.5/cli/php.ini` para evitar conflictos de orden de carga con `10-pdo.ini`.
 
-Configuración recomendada en `php.ini` (CLI):
+Configuración recomendada en `php.ini` (CLI, en Windows o entornos sin `conf.d/`):
 
 ```ini
 memory_limit = 512M       ; o -1 en CLI para evitar errores de memoria en Composer
@@ -84,7 +86,7 @@ composer create-project idei/usim-project mi_app
 cd mi_app
 ```
 
-> **Validación previa automática:** Al ejecutar `composer create-project`, el hook `post-root-package-install` corre `scripts/check_requirements.php` **antes** de descargar las dependencias (`vendor/`). Si el entorno no cumple con PHP `8.5.x`, las extensiones requeridas o los drivers PDO (`sqlite`, `mysql`, `pgsql`), la instalación se detiene inmediatamente indicando qué falta y cómo corregirlo. Si todo pasa, la carpeta `scripts/` se elimina automáticamente al finalizar `post_create.php`.
+> **Validación previa automática:** Al ejecutar `composer create-project`, el hook `post-root-package-install` corre `scripts/check_requirements.php --cleanup-on-fail` **antes** de descargar las dependencias (`vendor/`). Si el entorno no cumple con PHP `8.5.x`, las extensiones requeridas o los drivers PDO (`sqlite`, `mysql`, `pgsql`), la instalación se detiene inmediatamente indicando qué falta, cómo corregirlo y eliminando automáticamente el directorio recién creado (solo tras verificar que se trata de la instalación recién iniciada y no de un directorio preexistente o repositorio Git). Si todo pasa, la carpeta `scripts/` se elimina automáticamente al finalizar `post_create.php`.
 
 Para configuración específica en Windows (PowerShell, `php.ini`, RoadRunner y `usim.ps1`), consulta [README-Windows.md](README-Windows.md).
 Para el historial de cambios, consulta [CHANGELOG.md](CHANGELOG.md).

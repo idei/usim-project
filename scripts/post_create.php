@@ -53,11 +53,16 @@ run("composer require idei/usim -W");
 // last step: instructions for the user
 echo "\nProject Ready for USIM:\n";
 
+$projectDir = basename((string) getcwd());
+$cdTarget = str_contains($projectDir, ' ') ? "\"{$projectDir}\"" : $projectDir;
+
 // Next steps for the user to run manually
 echo "\nNext steps\n-----------\n";
-echo "1. Install USIM:\n";
+echo "1. Enter the project directory:\n";
+echo "   cd {$cdTarget}\n\n";
+echo "2. Install USIM:\n";
 echo "   php artisan usim:install\n\n";
-echo "2. Start the server:\n";
+echo "3. Start the server:\n";
 echo "   php artisan serve\n";
 
 echo "\n";
