@@ -6,6 +6,7 @@
 
     Usage:
         .\usim.ps1
+        .\usim.ps1 -OpenBrowser
         .\usim.ps1 -Reset
         .\usim.ps1 -Help
 #>
@@ -13,6 +14,7 @@
 [CmdletBinding()]
 param(
     [switch]$Reset,
+    [switch]$OpenBrowser,
     [switch]$Help
 )
 
@@ -72,11 +74,13 @@ Usage:
     .\usim.ps1 [options]
 
 Options:
-    -Reset    Reset database, migrate and seed
-    -Help     Show this help
+    -Reset          Reset database, migrate and seed
+    -OpenBrowser    Open the default browser automatically when the server is ready
+    -Help           Show this help
 
 Examples:
     .\usim.ps1
+    .\usim.ps1 -OpenBrowser
     .\usim.ps1 -Reset
 "@
     exit 0
@@ -886,7 +890,9 @@ function Start-USIM {
     Write-Info "Press Ctrl+C to stop the server and queue worker."
     Write-Host ""
 
-    Start-BrowserWaiter -Port $script:ServerPort -Url $url
+    if ($OpenBrowser) {
+        Start-BrowserWaiter -Port $script:ServerPort -Url $url
+    }
 
     # Run RoadRunner directly with Laravel Octane's worker in the foreground.
     # On native Windows, PHP lacks the pcntl and posix extensions required by
