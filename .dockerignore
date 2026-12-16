@@ -1,0 +1,55 @@
+# Version control & editor metadata
+.git
+.gitignore
+.gitattributes
+.github
+.devcontainer
+.vscode
+.idea
+.fleet
+.zed
+.codex
+.cursor
+.ssh
+
+# Environment & secrets (never bake into image)
+.env
+.env.*
+!.env.example
+auth.json
+
+# Local dependencies & build caches
+vendor
+node_modules
+public/build
+public/hot
+public/storage
+bootstrap/cache/*.php
+
+# Runtime / local data
+database/*.sqlite*
+storage/logs/*
+storage/framework/cache/*
+storage/framework/sessions/*
+storage/framework/views/*
+storage/app/public/*
+storage/app/usim/*
+storage/pail
+*.log
+
+# Dev/tooling/docs files not needed in production runtime
+tests
+scripts
+deploy/nginx.conf.example
+rr
+rr.exe
+.rr.yaml
+.phpunit.cache
+.phpunit.result.cache
+phpunit.xml
+usim.sh
+usim.ps1
+octane-config.md
+README*.md
+CHANGELOG.md
+docs

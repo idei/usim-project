@@ -90,3 +90,16 @@ cd mi_app
 
 Para configuración específica en Windows (PowerShell, `php.ini`, RoadRunner y `usim.ps1`), consulta [README-Windows.md](README-Windows.md).
 Para el historial de cambios, consulta [CHANGELOG.md](CHANGELOG.md).
+
+---
+
+## Despliegue a Producción (Docker)
+
+El proyecto incluye un kit listo para producción en Docker (**PHP 8.5 + Laravel Octane/RoadRunner + MariaDB 11.8 + Redis 7**) pensado para correr detrás de Nginx en un VPS Linux:
+
+- [Dockerfile](Dockerfile) y [compose.prod.yaml](compose.prod.yaml): Stack multi-stage aislado (`app`, `worker`, `scheduler`, `mariadb`, `redis`).
+- [.env.production.example](.env.production.example): Plantilla de variables de entorno de producción.
+- `deploy/`: Configuración de PHP (`php.ini`), `entrypoint.sh`, plantilla de reverse proxy Nginx (`nginx.conf.example`) y scripts de automatización (`deploy_remote.sh` y `deploy_vps.sh`).
+- [.github/workflows/deploy-production.yml](.github/workflows/deploy-production.yml): Workflow opcional de CI/CD con GitHub Actions + GHCR.
+
+Consulta la guía paso a paso en [docs/DEPLOY_PRODUCTION.md](docs/DEPLOY_PRODUCTION.md).
