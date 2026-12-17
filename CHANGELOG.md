@@ -4,6 +4,20 @@ Todos los cambios relevantes de este proyecto se documentan en este archivo.
 
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.10.0] - 2026-12-17
+
+### Agregado
+- Soporte preinstalado de **Laravel Reverb** (`laravel/reverb: ^1.15` en [`composer.json`](composer.json) y `composer.lock`) siguiendo la filosofía **vendor-first** (sin publicar `config/broadcasting.php`, `config/reverb.php` ni `routes/channels.php`).
+- Servicio opcional `reverb` en [`compose.prod.yaml`](compose.prod.yaml) bajo `profiles: ["broadcasting"]` (`127.0.0.1:${REVERB_HOST_PORT:-8080}:8080`) y activación automática en [`deploy/deploy_remote.sh`](deploy/deploy_remote.sh) cuando `USIM_BROADCASTING_ENABLED=true`.
+- Bloque `upstream app_reverb_backend` y `location /app/` para proxy WebSocket en [`deploy/nginx.conf.example`](deploy/nginx.conf.example).
+- Variables documentadas de broadcasting (`USIM_BROADCASTING_*`, `REVERB_*`, `REVERB_HOST_PORT`) y tuning de Octane (`OCTANE_WORKERS`, `OCTANE_MAX_REQUESTS`) en [`.env.example`](.env.example) y [`.env.production.example`](.env.production.example).
+
+### Cambiado
+- [`Dockerfile`](Dockerfile) y [`deploy/entrypoint.sh`](deploy/entrypoint.sh) unificados para **VPS multi-app** y **Google Cloud Run**: soporte de `$PORT` dinámico (`8000` por defecto en VPS, `8080` automático en Cloud Run), `OCTANE_WORKERS` / `OCTANE_MAX_REQUESTS` configurables, `HEALTHCHECK` dinámico sobre `${PORT:-8000}` y comandos simbólicos `octane` (default) / `reverb`.
+
+### Documentación
+- Actualizado [`docs/DEPLOY_PRODUCTION.md`](docs/DEPLOY_PRODUCTION.md) con guías para broadcasting opcional con Laravel Reverb (VPS multi-app) y despliegue con el mismo `Dockerfile` en Google Cloud Run.
+
 ## [0.8.4] - 2026-12-11
 
 ### Corregido
@@ -67,6 +81,7 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 - Configuración de RoadRunner y Laravel Octane (`.rr.yaml`, `octane-config.md`).
 - Scripts de desarrollo multiplataforma (`usim.sh` y `usim.ps1`) y guía específica para Windows (`README-Windows.md`).
 
+[0.10.0]: https://github.com/idei/usim-project/compare/v0.9.0...v0.10.0
 [0.8.4]: https://github.com/idei/usim-project/compare/v0.8.3...v0.8.4
 [0.8.3]: https://github.com/idei/usim-project/compare/v0.8.2...v0.8.3
 [0.8.2]: https://github.com/idei/usim-project/compare/v0.8.1...v0.8.2

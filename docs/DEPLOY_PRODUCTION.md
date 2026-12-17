@@ -12,9 +12,10 @@ Guía para desplegar cualquier proyecto creado con **USIM Project** en un VPS Li
   - **Nginx + Certbot (HTTPS)** escuchando en puertos `80`/`443` y haciendo reverse proxy hacia `http://127.0.0.1:8000` (o el `APP_PORT` que elijas si corres varias apps en el mismo VPS).
   - **Docker Engine + Docker Compose plugin**.
 - **Stack Docker (`compose.prod.yaml`):**
-  - `app`: PHP 8.5 + OPcache (CLI + JIT) + Laravel Octane (RoadRunner) expuesto solo en `127.0.0.1:${APP_PORT:-8000}`.
+  - `app`: PHP 8.5 + OPcache (CLI + JIT) + Laravel Octane (RoadRunner) expuesto solo en `127.0.0.1:${APP_PORT:-8000}` (y compatible con `$PORT` dinámico en Cloud Run).
   - `worker`: Cola de trabajos (`php artisan queue:work`).
   - `scheduler`: Tareas programadas (`php artisan schedule:work`, incluye la limpieza horaria de subidas temporales de USIM).
+  - `reverb` *(opcional, perfil `broadcasting`)*: Servidor WebSocket de Laravel Reverb expuesto en `127.0.0.1:${REVERB_HOST_PORT:-8080}` cuando `USIM_BROADCASTING_ENABLED=true`.
   - `mariadb`: MariaDB `11.8` (`utf8mb4_unicode_ci`) con volumen persistente `mariadb_data`.
   - `redis`: Redis `7-alpine` para caché de estado USIM, sesiones y colas.
 
@@ -201,3 +202,43 @@ gunzip -c backup-YYYY-MM-DD-HHMM.sql.gz | \
   docker compose -f compose.prod.yaml exec -T mariadb \
   sh -c 'mariadb -u"$MARIADB_USER" -p"$MARIADB_PASSWORD" "$MARIADB_DATABASE"'
 ```
+
+---
+
+## 6. Broadcasting en Tiempo Real opcional (Laravel Reverb + USIM)
+
+Gracias a la configuración **vendor-first** de `idei/usim`, no necesitas crear archivos extra de rutas ni configuración de broadcasting en tu proyecto para habilitar actualizaciones en tiempo real entre usuarios (*Signal-then-Sync*):
+
+1. Configura en `.env`:
+   ```env
+   BROADCAST_CONNECTION=reverb
+   USIM_BROADCASTING_ENABLED=true
+   REVERB_APP_ID=mi-app-prod
+   REVERB_APP_KEY=mi-key-publica
+   REVERB_APP_SECRET=mi-secreto-privado
+   REVERB_HOST=reverb
+   REVERB_PORT=8080
+   REVERB_SCHEME=http
+   REVERB_HOST_PORT=8080
+   ```
+   *(Si alojas varias apps USIM en el mismo VPS, usa un `COMPOSE_PROJECT_NAME`, `APP_PORT` y `REVERB_HOST_PORT` distinto por app, y actualiza el puerto en `upstream app_reverb_backend` del archivo Nginx de cada dominio).*
+2. Asegúrate de que tu configuración Nginx incluya el bloque `location /app/` de [nginx.conf.example](../deploy/nginx.conf.example) para reenviar WebSockets hacia `127.0.0.1:8080`.
+3. Al ejecutar `deploy/deploy_remote.sh`, el script detecta `USIM_BROADCASTING_ENABLED=true` y levanta automáticamente el contenedor `reverb` junto con `app`, `worker` y `scheduler`.
+
+---
+
+## 7. Despliegue en Google Cloud Run (con el mismo `Dockerfile`)
+
+El mismo [Dockerfile](../Dockerfile) soporta Google Cloud Run sin modificaciones gracias al entrypoint unificado (`PORT` dinámico y `OCTANE_WORKERS` configurable):
+
+1. **Servicio Web (`octane` por defecto):**
+   - Cloud Run inyecta `PORT=8080` automáticamente y RoadRunner escucha en `0.0.0.0:$PORT`.
+   - Recomendado fijar `OCTANE_WORKERS=2` (o acorde a los vCPU asignados) y configurar servicios externos (`DB_*` hacia Cloud SQL, `CACHE_STORE` / `SESSION_DRIVER` hacia Redis/Memorystore o `database`, `FILESYSTEM_DISK` / `UPLOAD_DISK` hacia Cloud Storage).
+2. **Servicio WebSocket opcional (`reverb`):**
+   - Despliega la **misma imagen** en un segundo servicio de Cloud Run pasando `--args=reverb` y `--min-instances=1` (habilita `REVERB_SCALING_ENABLED=true` con Redis si usas más de una instancia).
+   - En el servicio Web, apunta el cliente Echo al dominio público de ese servicio Reverb:
+     ```env
+     USIM_BROADCASTING_CLIENT_HOST=mi-reverb-xxxx.run.app
+     USIM_BROADCASTING_CLIENT_PORT=443
+     USIM_BROADCASTING_CLIENT_SCHEME=https
+     ```

@@ -3,7 +3,7 @@
 #
 # Install on VPS:
 #   1. Replace YOUR_DOMAIN with your real domain (e.g. mi-app.ejemplo.com)
-#   2. Adjust 127.0.0.1:8000 if APP_PORT in .env is different
+#   2. Adjust 127.0.0.1:8000 (APP_PORT) and 127.0.0.1:8080 (REVERB_HOST_PORT) if hosting multiple apps
 #   3. Copy & enable:
 #        sudo cp deploy/nginx.conf.example /etc/nginx/sites-available/YOUR_DOMAIN
 #        sudo sed -i 's/YOUR_DOMAIN/mi-app.ejemplo.com/g' /etc/nginx/sites-available/YOUR_DOMAIN
@@ -19,6 +19,11 @@ map $http_upgrade $connection_upgrade {
 
 upstream app_octane_backend {
     server 127.0.0.1:8000;
+    keepalive 32;
+}
+
+upstream app_reverb_backend {
+    server 127.0.0.1:8080;
     keepalive 32;
 }
 
@@ -82,6 +87,25 @@ server {
     # Block dotfiles
     location ~ /\.(?!well-known).* {
         deny all;
+    }
+
+    # Optional Laravel Reverb WebSocket endpoint (/app/{appKey})
+    location /app/ {
+        proxy_pass http://app_reverb_backend;
+        proxy_http_version 1.1;
+
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_set_header X-Forwarded-Port $server_port;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+
+        proxy_read_timeout 3600s;
+        proxy_send_timeout 3600s;
+        proxy_buffering off;
     }
 
     location / {
